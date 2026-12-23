@@ -12,6 +12,7 @@ const input = ref('')
 const sending = ref(false)
 const error = ref('')
 const listEl = ref<HTMLElement | null>(null)
+const sessionId = crypto.randomUUID()
 let nextId = 0
 
 async function scrollToBottom() {
@@ -35,7 +36,7 @@ async function send() {
     const res = await fetch('/api/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ message: text }),
+      body: JSON.stringify({ sessionId, message: text }),
     })
     if (!res.ok) {
       throw new Error(`请求失败（${res.status}）`)
@@ -61,11 +62,11 @@ function onKeydown(e: KeyboardEvent) {
 <template>
   <div class="chat-page">
     <header class="chat-header">
-      <h1>AI Agent</h1>
+      <h1>艾琳 · 酒馆老板娘</h1>
     </header>
 
     <main ref="listEl" class="message-list">
-      <p v-if="messages.length === 0" class="empty-tip">开始对话吧，发送一条消息试试</p>
+      <p v-if="messages.length === 0" class="empty-tip">推门走进酒馆，和老板娘艾琳打个招呼吧</p>
 
       <div v-for="msg in messages" :key="msg.id" class="message-row" :class="msg.role">
         <div class="bubble">{{ msg.content }}</div>

@@ -1,39 +1,24 @@
 package main
 
 import (
-	"encoding/json"
 	"log"
 	"net/http"
+
+	"github.com/laoniu12138/ai-agent/internal/config"
+	"github.com/laoniu12138/ai-agent/internal/llm"
+	"github.com/laoniu12138/ai-agent/internal/server"
+	"github.com/laoniu12138/ai-agent/internal/session"
 )
 
-type chatRequest struct {
-	Message string `json:"message"`
-}
-
-type chatResponse struct {
-	Reply string `json:"reply"`
-}
-
-func chatHandler(w http.ResponseWriter, r *http.Request) {
-	var req chatRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		http.Error(w, "invalid request body", http.StatusBadRequest)
-		return
-	}
-
-	w.Header().Set("Content-Type", "application/json")
-	if err := json.NewEncoder(w).Encode(chatResponse{Reply: req.Message}); err != nil {
-		log.Printf("write response: %v", err)
-	}
-}
-
 func main() {
-	mux := http.NewServeMux()
-	mux.HandleFunc("POST /api/chat", chatHandler)
-
-	addr := ":8080"
-	log.Printf("ai-agent backend listening on %s", addr)
-	if err := http.ListenAndServe(addr, mux); err != nil {
+	cfg, err := config.Load()
+	if err != nil {
 		log.Fatal(err)
 	}
+
+	srv := server.New(session.NewStore(), llm.NewClient(cfg.DeepSeek))
+	addr := ":" + cfg.Server.Port
+
+	log.Printf("ai-agent backend listening on %s (model: %s)", addr, cfg.DeepSeek.Model)
+	log.Fatal(http.ListenAndServe(addr, srv.Handler()))
 }
